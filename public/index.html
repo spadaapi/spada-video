@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spada Video · 短视频脚本与分镜工作台</title>
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/spadaapi-mark.png" alt="spadaapi" />
+      <div class="brand-text"><span>spadaapi</span><strong>Spada Video</strong></div>
+      <i class="brand-sep"></i>
+      <span class="crumb">短视频脚本 · 分镜 · 字幕工作台</span>
+    </div>
+    <div class="topbar-right">
+      <span class="chip" id="modelChip">model: —</span>
+      <span class="chip" id="statusChip"><i class="dot"></i><em>演示模式</em></span>
+      <button class="btn ghost" id="btnTopSettings">接口与模型</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT: brief -->
+    <aside class="panel left">
+      <div class="panel-title"><span>01</span> 创作 Brief</div>
+      <label class="field">
+        <span>视频主题 / 产品卖点</span>
+        <textarea id="topic" rows="4">零糖冷萃咖啡：低温慢萃 12 小时，配料表只有 5 个词，主打下午三点提神</textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>发布平台</span>
+          <select id="platform">
+            <option>抖音</option><option>小红书</option><option>视频号</option><option>B 站</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>目标时长</span>
+          <select id="duration">
+            <option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="45">45 秒</option><option value="60">60 秒</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span>内容风格</span>
+        <div class="seg" id="styleSeg">
+          <button data-style="带货种草" class="on">带货种草</button>
+          <button data-style="口播知识">口播知识</button>
+          <button data-style="探店体验">探店体验</button>
+          <button data-style="剧情反转">剧情反转</button>
+        </div>
+      </label>
+      <button class="btn primary big" id="btnGenerate">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="m12 3 1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6L12 3Z" fill="currentColor"/></svg>
+        生成分镜脚本
+      </button>
+      <div class="divider"></div>
+      <div class="panel-title small">历史项目</div>
+      <div class="history" id="history"></div>
+      <div class="tip-card">
+        <b>口播节奏提示</b>
+        <p>30 秒成片建议 4–5 个镜头，前 3 秒必须出现冲突或结果，每句口播不超过 18 字。</p>
+      </div>
+    </aside>
+
+    <!-- CENTER: scenes + timeline -->
+    <main class="center">
+      <div class="center-head">
+        <div class="head-left">
+          <h1 id="projectTitle">零糖冷萃 · 30 秒带货种草脚本</h1>
+          <span class="meta" id="sceneMeta">4 个镜头 · 共 30 秒</span>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost sm" id="btnAddScene">+ 添加镜头</button>
+        </div>
+      </div>
+      <div class="scenes" id="scenes"></div>
+      <div class="timeline-wrap">
+        <div class="timeline-head">
+          <span>时间轴</span>
+          <span class="legend"><i class="lg video"></i>画面轨 <i class="lg sub"></i>字幕轨</span>
+        </div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </main>
+
+    <!-- RIGHT: preview + export -->
+    <aside class="panel right">
+      <div class="panel-title"><span>02</span> 竖屏预览</div>
+      <div class="phone">
+        <canvas id="preview" width="540" height="960"></canvas>
+        <div class="phone-notch"></div>
+        <div class="phone-tag" id="phoneTag">镜头 1 / 4</div>
+      </div>
+      <div class="voice-row">
+        <label class="field">
+          <span>配音音色</span>
+          <select id="voice">
+            <option>活力女声</option><option>沉稳男声</option><option>温柔解说</option><option>方言趣味</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>语速 <b id="rateLbl">1.0×</b></span>
+          <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1" />
+        </label>
+      </div>
+      <button class="btn accent" id="btnSpeak">▶ 朗读当前镜头口播</button>
+
+      <div class="panel-title" style="margin-top:16px"><span>03</span> 导出成片素材</div>
+      <div class="export-grid">
+        <button class="exp" id="expSrt"><b>SRT</b><small>字幕文件</small></button>
+        <button class="exp" id="expMd"><b>脚本 MD</b><small>口播 + 分镜</small></button>
+        <button class="exp" id="expJson"><b>项目 JSON</b><small>可再次导入</small></button>
+        <button class="exp wide" id="expFfmpeg"><b>复制 ffmpeg 合成命令</b><small>concat + 字幕烧录 + BGM 混音</small></button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-mask" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-label="模型与接口设置">
+    <div class="modal-head">
+      <div><h3>模型与接口设置</h3><p>兼容 OpenAI 与 Anthropic 协议，可接入任意第三方模型服务。</p></div>
+      <button class="icon-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>接口地址 Base URL</span><input type="text" id="cfgBaseUrl" placeholder="https://spadaapi.com/v1" spellcheck="false" /></label>
+      <div class="field-row">
+        <label class="field"><span>协议格式</span>
+          <select id="cfgApiStyle"><option value="openai">OpenAI 兼容（/chat/completions）</option><option value="anthropic">Anthropic 兼容（/messages）</option></select>
+        </label>
+        <label class="field"><span>API Key</span><input type="password" id="cfgApiKey" placeholder="sk-…（仅保存在本机浏览器）" autocomplete="off" spellcheck="false" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field grow"><span>模型名称</span><input type="text" id="cfgModel" placeholder="gpt-4o-mini / claude-sonnet-4-5" list="modelList" spellcheck="false" /><datalist id="modelList"></datalist></label>
+        <button class="btn ghost fetch-btn" id="btnFetchModels">拉取模型列表</button>
+      </div>
+      <div class="field-row three">
+        <label class="field"><span>temperature <b id="lblTemp">0.7</b></span><input type="range" id="cfgTemperature" min="0" max="2" step="0.1" /></label>
+        <label class="field"><span>top_p <b id="lblTopP">1.0</b></span><input type="range" id="cfgTopP" min="0.1" max="1" step="0.05" /></label>
+        <label class="field"><span>最大输出 tokens</span><input type="number" id="cfgMaxTokens" min="256" max="32768" step="256" /></label>
+      </div>
+      <label class="field"><span>系统提示词（追加到脚本生成提示）</span><textarea id="cfgSystem" rows="2" placeholder="可选"></textarea></label>
+      <div class="modal-msg" id="settingsMsg"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnTestConn">测试连接</button><div class="spacer"></div>
+      <button class="btn ghost" id="btnResetCfg">恢复默认</button>
+      <button class="btn primary" id="btnSaveCfg">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
