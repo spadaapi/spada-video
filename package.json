@@ -1,0 +1,27 @@
+{
+  "name": "spada-video",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Short-video script-to-storyboard studio: AI shot script, subtitle timeline, voiceover and SRT / ffmpeg export.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "server.js",
+  "port": 8782,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai",
+    "open-source",
+    "spadaapi",
+    "openai-compatible",
+    "llm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spadaapi/spada-video"
+  }
+}
